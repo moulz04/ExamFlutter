@@ -1,3 +1,5 @@
+import 'dart:ui';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:percent_indicator/percent_indicator.dart';
@@ -43,6 +45,8 @@ class _LoadingScreenState extends State<LoadingScreen> with TickerProviderStateM
   Widget build(BuildContext context) {
     return Consumer<WeatherProvider>(
       builder: (context, provider, child) {
+        final isDark = provider.themeMode == ThemeMode.dark;
+        
         return PopScope(
           canPop: true,
           onPopInvokedWithResult: (didPop, result) {
@@ -51,8 +55,19 @@ class _LoadingScreenState extends State<LoadingScreen> with TickerProviderStateM
             }
           },
           child: Scaffold(
+            extendBodyBehindAppBar: true,
             appBar: AppBar(
-              title: const Text('Analyse Météo'),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              iconTheme: IconThemeData(color: isDark ? Colors.white : Colors.black87),
+              title: Text(
+                'Analyse Météo', 
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+              ),
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 onPressed: () {
@@ -62,17 +77,97 @@ class _LoadingScreenState extends State<LoadingScreen> with TickerProviderStateM
               ),
               actions: [
                 IconButton(
-                  icon: Icon(provider.themeMode == ThemeMode.light ? Icons.dark_mode : Icons.light_mode),
+                  icon: Icon(isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
                   onPressed: provider.toggleTheme,
                 ),
               ],
             ),
-            body: Center(
-              child: provider.errorMessage != null
-                  ? _buildErrorState(provider)
-                  : (provider.isLoading || provider.progress < 1.0)
-                      ? _buildLoadingState(provider)
-                      : _buildResultsTable(provider),
+            body: Stack(
+              children: [
+                // 1. Dynamic Mesh Gradient Background
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: isDark 
+                        ? [
+                            const Color(0xFF0F2027), 
+                            const Color(0xFF203A43), 
+                            const Color(0xFF2C5364)
+                          ]
+                        : [
+                            const Color(0xFFE0C3FC), 
+                            const Color(0xFF8EC5FC), 
+                          ],
+                      stops: const [0.0, 0.5, 1.0],
+                    ),
+                  ),
+                ),
+                
+                // 2. Animated Floating Blobs for a modern feel
+                Positioned(
+                  top: 50,
+                  left: -100,
+                  child: TweenAnimationBuilder(
+                    tween: Tween<double>(begin: 0, end: 2 * 3.14159),
+                    duration: const Duration(seconds: 25),
+                    builder: (context, double value, child) {
+                      return Transform.translate(
+                        offset: Offset(40 * math.cos(value), 40 * math.sin(value)),
+                        child: Container(
+                          width: 300,
+                          height: 300,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: isDark 
+                                ? [Colors.blueAccent.withValues(alpha: 0.2), Colors.transparent]
+                                : [Colors.white.withValues(alpha: 0.5), Colors.transparent],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Positioned(
+                  bottom: -100,
+                  right: -50,
+                  child: TweenAnimationBuilder(
+                    tween: Tween<double>(begin: 0, end: 2 * 3.14159),
+                    duration: const Duration(seconds: 20),
+                    builder: (context, double value, child) {
+                      return Transform.translate(
+                        offset: Offset(-30 * math.sin(value), 30 * math.cos(value)),
+                        child: Container(
+                          width: 400,
+                          height: 400,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: isDark 
+                                ? [Colors.deepPurpleAccent.withValues(alpha: 0.2), Colors.transparent]
+                                : [Colors.pinkAccent.withValues(alpha: 0.15), Colors.transparent],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                // Main Content
+                SafeArea(
+                  child: Center(
+                    child: provider.errorMessage != null
+                        ? _buildErrorState(provider)
+                        : (provider.isLoading || provider.progress < 1.0)
+                            ? _buildLoadingState(provider)
+                            : _buildResultsTable(provider),
+                  ),
+                ),
+              ],
             ),
           ),
         );
@@ -196,63 +291,195 @@ class _LoadingScreenState extends State<LoadingScreen> with TickerProviderStateM
   }
 
   Widget _buildResultsTable(WeatherProvider provider) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.all(16.0),
-          child: Text(
-            "Résultats Météo 🌤️",
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        Padding(
+          padding: const EdgeInsets.only(top: 20.0, bottom: 10.0),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.white10 : Colors.white54,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+            ),
+            child: Text(
+              "Résultats Météo 🌤️",
+              style: TextStyle(
+                fontSize: 24, 
+                fontWeight: FontWeight.w900,
+                color: isDark ? Colors.white : const Color(0xFF2C3E50),
+                letterSpacing: 1.2,
+              ),
+            ),
           ),
         ),
         Expanded(
           child: ListView.builder(
             itemCount: provider.weatherData.length,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            physics: const BouncingScrollPhysics(),
             itemBuilder: (context, index) {
               final weather = provider.weatherData[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  leading: Hero(
-                    tag: 'city-${weather.name}',
-                    child: Image.network(
-                      'https://openweathermap.org/img/wn/${weather.icon}@2x.png',
-                      width: 50,
-                      errorBuilder: (context, error, stackTrace) => const Icon(Icons.cloud),
+              return Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(25),
+                  boxShadow: [
+                    BoxShadow(
+                      color: (isDark ? Colors.black : Colors.blueGrey).withValues(alpha: 0.1),
+                      blurRadius: 15,
+                      spreadRadius: 2,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(25),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isDark 
+                          ? Colors.black.withValues(alpha: 0.3) 
+                          : Colors.white.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(25),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.3),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(25),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              PageRouteBuilder(
+                                pageBuilder: (context, animation, secondaryAnimation) => WeatherDetailsScreen(weather: weather),
+                                transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                                  return FadeTransition(opacity: animation, child: child);
+                                },
+                              ),
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: isDark ? Colors.white10 : Colors.white54,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Hero(
+                                    tag: 'city-${weather.name}',
+                                    child: Image.network(
+                                      'https://openweathermap.org/img/wn/${weather.icon}@2x.png',
+                                      width: 50,
+                                      errorBuilder: (context, error, stackTrace) => const Icon(Icons.cloud),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        weather.name,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold, 
+                                          fontSize: 20,
+                                          color: isDark ? Colors.white : const Color(0xFF2C3E50),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        weather.description.toUpperCase(),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          letterSpacing: 1.5,
+                                          color: isDark ? Colors.white70 : const Color(0xFF546E7A),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: isDark 
+                                        ? [const Color(0xFF4CA1AF), const Color(0xFF2C3E50)]
+                                        : [const Color(0xFF6A11CB), const Color(0xFF2575FC)],
+                                    ),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    "${weather.tempCelsius.toStringAsFixed(1)}°",
+                                    style: const TextStyle(
+                                      fontSize: 20, 
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  title: Text(
-                    weather.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                  ),
-                  subtitle: Text(weather.description),
-                  trailing: Text(
-                    "${weather.tempCelsius.toStringAsFixed(1)}°C",
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
-                  ),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => WeatherDetailsScreen(weather: weather),
-                      ),
-                    );
-                  },
                 ),
               );
             },
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: ElevatedButton(
-            onPressed: provider.fetchWeatherForAllCities,
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 50),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          padding: const EdgeInsets.all(30.0),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: (isDark ? Colors.cyanAccent : Colors.blueAccent).withValues(alpha: 0.4),
+                  blurRadius: 20,
+                  spreadRadius: 2,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-            child: const Text('Recommencer 🔄', style: TextStyle(fontSize: 18)),
+            child: ElevatedButton(
+              onPressed: provider.fetchWeatherForAllCities,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 55),
+                backgroundColor: isDark ? const Color(0xFF1E3C72) : Colors.white,
+                foregroundColor: isDark ? Colors.white : const Color(0xFF1E3C72),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                elevation: 0,
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.refresh_rounded),
+                  SizedBox(width: 10),
+                  Text(
+                    'Relancer l\'analyse', 
+                    style: TextStyle(
+                      fontSize: 18, 
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ],
